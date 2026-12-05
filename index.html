@@ -46,7 +46,8 @@ td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-sp
 .boxes{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}.bx{margin:0;width:100%;background:linear-gradient(rgba(var(--bc),.13),rgba(var(--bc),.13)),var(--card);border-color:rgba(var(--bc),.6)}.bx table{min-width:0}
 .bx .bt{font-weight:700;font-size:14px;color:var(--ink);height:22px;margin-bottom:8px;padding-left:8px;border-left:4px solid rgb(var(--bc))}
 .bx th{height:40px;padding:0 9px;background:rgb(var(--bc));color:#fff}.bx td{height:46px;padding:0 9px;border-bottom-color:rgba(var(--bc),.35)}.bx tfoot td{border-top-color:rgb(var(--bc))}
-.c0{--bc:37,99,235}.c1{--bc:196,112,0}.c2{--bc:22,128,61}
+.c0{--bc:37,99,235}.c1{--bc:196,112,0}.c2{--bc:22,128,61}.c3{--bc:124,58,237}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair .bx{min-width:0}.bx.team{max-width:460px}
+@media (max-width:760px){.pair{grid-template-columns:1fr}}
 @media (max-width:760px){.app{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;padding:8px 0}nav h1,nav small,nav .sp{display:none}nav a{border-left:0;border-bottom:3px solid transparent;padding:10px 14px;white-space:nowrap}nav a.on{border-bottom-color:var(--acc)}main{padding:14px}}
 </style></head>
 <body><div id="app"></div>
@@ -134,12 +135,15 @@ const tableHTML=(m,actions)=>'<div class="card tw"><table><thead><tr>'+m.head.ma
  '</tbody><tfoot><tr>'+m.foot.map((c,i)=>'<td class="'+m.al[i]+'">'+cell(c)+"</td>").join("")+(actions?"<td></td>":"")+"</tr></tfoot></table></div>";
 
 const rg=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
-function boxesHTML(m,actions){const o=m.who?1:0,id=rg(0,o),k=m.head.length-1,sets=[["Calculation",rg(0,8+o)],["FD and NM collect",id.concat(rg(9+o,12+o))]];
- if(m.names.length)sets.push(["Team split",id.concat(rg(13+o,k))]);const last=sets.length-1;
- return'<div class="boxes">'+sets.map((s,si)=>{const c=s[1],act=actions&&si===last;
-  return'<div class="card tw bx c'+si+'"><div class="bt">'+s[0]+'</div><table><thead><tr>'+c.map(i=>'<th class="'+m.al[i]+'">'+esc(m.head[i])+"</th>").join("")+(act?"<th></th>":"")+"</tr></thead><tbody>"+
-  (m.body.map((r,ri)=>"<tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(r[i])+"</td>").join("")+(act?"<td>"+actions(ri)+"</td>":"")+"</tr>").join("")||'<tr><td class="l mut" colspan="'+(c.length+1)+'">No entries yet.</td></tr>')+
-  "</tbody><tfoot><tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(m.foot[i])+"</td>").join("")+(act?"<td></td>":"")+"</tr></tfoot></table></div>"}).join("")+"</div>"}
+function boxT(cls,title,m,c,actions){return'<div class="card tw bx '+cls+'"><div class="bt">'+title+'</div><table><thead><tr>'+c.map(i=>'<th class="'+m.al[i]+'">'+esc(m.head[i])+"</th>").join("")+(actions?"<th></th>":"")+"</tr></thead><tbody>"+
+  (m.body.map((r,ri)=>"<tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(r[i])+"</td>").join("")+(actions?"<td>"+actions(ri)+"</td>":"")+"</tr>").join("")||'<tr><td class="l mut" colspan="'+(c.length+1)+'">No entries yet.</td></tr>')+
+  "</tbody><tfoot><tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(m.foot[i])+"</td>").join("")+(actions?"<td></td>":"")+"</tr></tfoot></table></div>"}
+function boxesHTML(m,actions){const o=m.who?1:0,id=rg(0,o),k=m.head.length-1;let out='<div class="boxes">'+boxT("c0","Calculation",m,rg(0,8+o),actions)+
+ '<div class="pair">'+boxT("c1","FD collect",m,id.concat([9+o,10+o]))+boxT("c3","NM collect",m,id.concat([11+o,12+o]))+"</div>";
+ if(m.names.length){const tot=m.names.reduce((a,nm)=>a+(m.T["s"+nm]||0),0);
+  out+='<div class="card tw bx c2 team"><div class="bt">Team split</div><table><thead><tr><th class="l">Name</th><th>Amount</th></tr></thead><tbody>'+
+   m.names.map(nm=>'<tr><td class="l">'+esc(nm)+"</td><td>"+f(m.T["s"+nm]||0)+"</td></tr>").join("")+'</tbody><tfoot><tr><td class="l">Total</td><td>'+f(tot)+"</td></tr></tfoot></table></div>"}
+ return out+"</div>"}
 const parts=()=>D.part.slice().sort((a,b)=>n(b.share)-n(a.share)||(a.at||0)-(b.at||0));
 const grp=l=>{const g={};l.forEach(x=>{(g[x.cid]=g[x.cid]||[]).push(x)});return Object.keys(g).map(k=>g[k]).sort((a,b)=>String(a[0].name).localeCompare(String(b[0].name)))};
 const custHead=g=>"<h3>"+esc(g[0].name)+' <span class="mut" style="font-size:13px;font-weight:400">'+esc(g[0].uid)+"</span></h3>";
