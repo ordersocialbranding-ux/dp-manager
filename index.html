@@ -148,6 +148,10 @@ function boxesHTML(m,actions){const o=m.who?1:0,id=rg(0,o),k=m.head.length-1;let
   out+='<div class="card tw bx c2 team"><div class="bt">Team split</div><table><thead><tr><th class="l">Name</th><th>Amount</th></tr></thead><tbody>'+
    m.names.map(nm=>'<tr><td class="l">'+esc(nm)+"</td><td>"+f(m.T["s"+nm]||0)+"</td></tr>").join("")+'</tbody><tfoot><tr><td class="l">Total</td><td>'+f(tot)+"</td></tr></tfoot></table></div>"}
  return out+"</div>"}
+const payM=(l,who)=>{const T={p:0,w:0,g:0},body=l.map(e=>{const p=n(e.profit),w=n(e.wd),g=p-w;T.p+=p;T.w+=w;T.g+=g;return(who?[e.name||"",e.uid||""]:[]).concat([fd(e.date),e.fdName||"",e.nmName||"",p,w,g])});
+ const head=(who?["Customer","UID"]:[]).concat(["Date","FD Name","NM Name","Profit","Withdraw","Gross Salary"]),k=who?2:0;
+ return{head,body,foot:(who?["Total","","","","",T.p,T.w,T.g]:["Total","","",T.p,T.w,T.g]),al:head.map((h,i)=>i<k+3?"l":"r"),T}};
+const paySum=l=>{const T=payM(l).T;return'<div class="grid">'+kc("Profit",T.p,"g")+kc("Withdraw",T.w,"o")+kc("Gross salary",T.g)+"</div>"};
 const parts=()=>D.part.slice().sort((a,b)=>n(b.share)-n(a.share)||(a.at||0)-(b.at||0));
 const grp=l=>{const g={};l.forEach(x=>{(g[x.cid]=g[x.cid]||[]).push(x)});return Object.keys(g).map(k=>g[k]).sort((a,b)=>String(a[0].name).localeCompare(String(b[0].name)))};
 const custHead=g=>"<h3>"+esc(g[0].name)+' <span class="mut" style="font-size:13px;font-weight:400">'+esc(g[0].uid)+"</span></h3>";
@@ -172,7 +176,7 @@ function preview(){if(!$("#fa"))return;const e=st.edit?[...D.ent,...D.sal].find(
 const P={
  dash(){const rs=D.ent.filter(e=>inRange(e)&&cm(e.cid)),sl=D.sal.filter(inRange),blk=(t,l)=>{const m=matrix(rowsOf(l)),T=m.T;return"<h3>"+t+"</h3>"+'<div class="grid">'+kc("Killing DP",T.dp||0,"g")+kc("Merchant Fees",T.mer||0,"o")+kc("Platform Fees",T.plat||0,"o")+kc("Management",T.mgmt||0)+kc("Team",T.team||0)+kc("FD Amount",T.fd||0)+kc("NM Amount",T.nm||0)+"</div>"+
    (m.names.length?'<div class="card tw"><table><thead><tr><th class="l">Staff</th><th>Net salary</th></tr></thead><tbody>'+m.names.map(x=>'<tr><td class="l">'+esc(x)+"</td><td>"+f(T["s"+x])+"</td></tr>").join("")+"</tbody></table></div>":"")};
-  return[filterBar(),"<h2>Dashboard</h2>"+kc("Customers",D.cust.length).replace('class="k "','class="k" style="max-width:200px;margin-bottom:6px"')+blk("Customer entries",rs)+blk("Salary Pay",sl)]},
+  return[filterBar(),"<h2>Dashboard</h2>"+kc("Customers",D.cust.length).replace('class="k "','class="k" style="max-width:200px;margin-bottom:6px"')+blk("Customer entries",rs)+"<h3>Salary Pay</h3>"+paySum(D.sal.filter(e=>e.pay&&inRange(e)&&cm(e.cid)))]},
  cust(){const q=st.q.toLowerCase(),list=D.cust.filter(c=>!q||(c.name+" "+c.uid).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));let TD=0,TT=0;
   const c=st.editC?D.cust.find(x=>x.id===st.editC):{name:"",uid:""};
   const form='<div class="top"><h2 style="margin:0">Customers</h2><button class="btn a" data-a="addc">'+(st.showC?"Close":"+ Add customer")+"</button></div>"+
@@ -186,9 +190,9 @@ const P={
   const l=D.ent.filter(e=>e.cid===c.id&&inRange(e)).sort(byDate),m=matrix(rowsOf(l));
   return['<div class="top"><h2 style="margin:0">'+esc(c.name)+' <span class="mut" style="font-size:14px;font-weight:400">'+esc(c.uid)+'</span></h2><button class="btn g" data-a="back">Back to customers</button></div>'+entryForm("entries")+filterBar(false),
    boxesHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("entries",l[i].id))]},
- sal(){const l=D.sal.filter(inRange).sort(byDate),m=matrix(rowsOf(l));
-  return['<h2>Salary Pay</h2>'+entryForm("salary")+filterBar(false),boxesHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("salary",l[i].id))+
-   (m.names.length?'<div class="card tw"><table><thead><tr><th class="l">Staff</th><th>Percentage</th><th>Net salary</th></tr></thead><tbody>'+m.names.map(x=>{const s=cfg.staff.find(z=>z.n===x);return'<tr><td class="l">'+esc(x)+"</td><td>"+(s?s.p+"%":"")+"</td><td>"+f(m.T["s"+x])+"</td></tr>"}).join("")+"</tbody></table></div>":"")]},
+ sal(){const q=st.q.trim().toLowerCase(),l=D.sal.filter(e=>e.pay&&inRange(e)&&(!q||((e.name||"")+" "+(e.uid||"")+" "+(e.fdName||"")+" "+(e.nmName||"")).toLowerCase().includes(q))).sort(byDate),gs=grp(l),cl=["c0","c1","c3","c2"];
+  return['<div class="top"><h2 style="margin:0">Salary Pay</h2><button class="btn a" data-a="payopen">Pay</button></div>'+filterBar(),
+   paySum(l)+(gs.map((g,k)=>{const m=payM(g);return boxT(cl[k%4],esc(g[0].name)+" · "+esc(g[0].uid),m,rg(0,5),i=>'<button class="btn g s" data-a="payopen" data-id="'+g[i].id+'">Edit</button> '+delBtn("salary",g[i].id))}).join("")||'<div class="card mut">No pay entries yet. Press Pay to add one.</div>')]},
  mgmt(){const tab=st.mt,q=st.q.trim().toLowerCase();
   const head='<div class="top"><h2 style="margin:0">Management</h2><button class="btn a" data-a="pe">Profit Entry</button></div><div class="tabs">'+[["partners","Partners"],["profits","Profit entries"],["total","Total"]].map(t=>'<button class="tab'+(tab===t[0]?" on":"")+'" data-a="mt" data-t="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>";
   if(tab==="partners"){const p=st.editP?D.part.find(x=>x.id===st.editP):{name:"",position:"Partner",share:1,pf:false},tw=D.part.reduce((a,x)=>a+n(x.share),0);
@@ -219,7 +223,7 @@ function pmatrix(list){const names=[],ids=[];list.forEach(p=>p.dist.forEach(d=>{
  const foot=["Total","","",T.mp];ids.forEach(id=>foot.push(T[id+"s"]||0,T[id+"p"]||0,T[id+"t"]||0));
  return{head,body,foot,al,T,ids,names}}
 const avail=(cid,ex)=>{const tot=D.ent.filter(e=>e.cid===cid).reduce((s,e)=>s+calc(e.dp,e.r).mgmt,0),used=D.pro.filter(p=>p.cid===cid&&p.id!==ex).reduce((s,p)=>s+n(p.mp),0);return{tot,used,left:tot-used}};
-const closeModal=()=>{const o=$("#ov");if(o)o.remove();st.pe=null};
+const closeModal=()=>{const o=$("#ov");if(o)o.remove();st.pe=null;st.pay=null};
 function peUpdate(src){const pe=st.pe;if(!pe||!$("#pc"))return;const cid=$("#pc").value,c=D.cust.find(x=>x.id===cid);$("#pu").value=c?c.uid:"";
  if(c){const a=avail(cid,pe.id);if(src==="pc")$("#pm").value=a.left>0?+a.left.toFixed(2):"";$("#ph").textContent="Management profit from "+c.name+": "+f(a.tot)+" · already shared: "+f(a.used)+" · left: "+f(a.left)+(n($("#pm").value)>a.left+0.005?" · Warning: this is more than the profit left":"")}
  else $("#ph").textContent="Choose a customer to count the management profit.";
@@ -236,6 +240,22 @@ function openProfit(id){const pr=id?D.pro.find(x=>x.id===id):null;if(!pr&&!D.par
  (st.pe.dist.some(d=>d.pfOk)?'<h3>Platform fees</h3><div class="row">'+st.pe.dist.filter(d=>d.pfOk).map(d=>"<label>"+esc(d.n)+'<input type="number" step="any" id="pf_'+d.id+'" value="'+(d.pf||"")+'"></label>').join("")+"</div>":"")+
  '<h3>Distribution</h3><div class="tw"><table id="pt"></table></div><div class="row" style="margin-top:14px"><button class="btn a" data-a="pesave">Save</button><button class="btn g" data-a="pecancel">Cancel</button></div></div>';
  document.body.append(o);peUpdate(pr?"init":"pc")}
+
+/* ---- salary pay popup ---- */
+function payUpdate(src){if(!$("#pay_p"))return;const cs=$("#pay_c"),us=$("#pay_u");if(src==="pay_c")us.value=cs.value;if(src==="pay_u")cs.value=us.value;
+ if(src==="pay_c"||src==="pay_u"||src==="new"){const cid=cs.value,c=D.cust.find(x=>x.id===cid);
+  if(c){const rs=rowsOf(D.ent.filter(e=>e.cid===cid)),fdT=rs.reduce((a,r)=>a+r.c.fd,0),nmT=rs.reduce((a,r)=>a+r.c.nm,0),used=D.sal.filter(x=>x.pay&&x.cid===cid&&x.id!==(st.pay&&st.pay.id)).reduce((a,x)=>a+n(x.wd),0);
+   $("#pay_h").textContent=c.name+" · FD amount "+f(fdT)+" · NM amount "+f(nmT)+" · already withdrawn "+f(used);if(src!=="new")$("#pay_p").value=fdT>0?+fdT.toFixed(2):""}
+  else $("#pay_h").textContent="Select a customer to see the FD and NM amount."}
+ $("#pay_g").value=f(n($("#pay_p").value)-n($("#pay_w").value))}
+function openPay(id){const e=id?D.sal.find(x=>x.id===id):null;if(!D.cust.length)return toast("Add a customer first (Customers menu)");st.pay={id:id||null};
+ const cs=D.cust.slice().sort((a,b)=>a.name.localeCompare(b.name)),sel=k=>cs.map(c=>'<option value="'+c.id+'"'+(e&&e.cid===c.id?" selected":"")+">"+esc(k==="n"?c.name:c.uid)+"</option>").join("");
+ const o=document.createElement("div");o.className="ov";o.id="ov";
+ o.innerHTML='<div class="mdl" role="dialog" aria-label="Pay"><h3 style="margin-top:0">'+(e?"Edit pay":"Pay")+'</h3><div class="row"><label>Date<input type="date" id="pay_d" value="'+(e?e.date:today())+'"></label><label>Customer name<select id="pay_c"><option value="">Select customer</option>'+sel("n")+'</select></label><label>UID<select id="pay_u"><option value="">Select UID</option>'+sel("u")+"</select></label></div>"+
+ '<p class="note" id="pay_h"></p><div class="row"><label>FD name<input id="pay_f" value="'+esc(e?e.fdName:"")+'"></label><label>NM name<input id="pay_n" value="'+esc(e?e.nmName:"")+'"></label></div>'+
+ '<div class="row" style="margin-top:10px"><label>Profit<input type="number" step="any" id="pay_p" value="'+(e?n(e.profit):"")+'"></label><label>Withdraw amount<input type="number" step="any" id="pay_w" value="'+(e&&n(e.wd)?n(e.wd):"")+'"></label><label>Gross salary<input id="pay_g" readonly></label></div>'+
+ '<p class="note">Gross salary = Profit minus Withdraw amount.</p><div class="row" style="margin-top:12px"><button class="btn a" data-a="paysave">Save</button><button class="btn g" data-a="paycancel">Cancel</button></div></div>';
+ document.body.append(o);payUpdate("new")}
 
 /* ---- rendering ---- */
 const NAV=[["dash","Dashboard"],["cust","Customers"],["sal","Salary Pay"],["backup","Backup"]];
@@ -254,7 +274,7 @@ function readEntry(){const dp=n($("#fa").value);if(!(dp>0)){toast("Enter the Kil
  const m=$("#fm").value==="c"?n($("#fmc").value):n($("#fm").value);if(!(m>=0)||$("#fm").value==="c"&&$("#fmc").value===""){toast("Enter the merchant percentage");return null}return{dp,m,date:$("#fdte").value||today(),fdName:$("#fn").value.trim(),nmName:$("#fnm").value.trim()}}
 function csvOf(rows){return"\ufeff"+rows.map(r=>r.map(c=>'"'+String(typeof c==="number"?+c.toFixed(4):c).replace(/"/g,'""')+'"').join(",")).join("\r\n")}
 function allRows(){const w=id=>{const c=D.cust.find(x=>x.id===id);return c?c.name+" ("+c.uid+")":"(deleted customer)"};
- return{ent:rowsOf([...D.ent].sort(byDate)).map(x=>({...x,who:w(x.e.cid)})),sal:rowsOf([...D.sal].sort(byDate)).map(x=>({...x,who:"Salary Pay"}))}}
+ return{ent:rowsOf([...D.ent].sort(byDate)).map(x=>({...x,who:w(x.e.cid)})),sal:rowsOf(D.sal.filter(e=>!e.pay).sort(byDate)).map(x=>({...x,who:"Salary Pay"}))}}
 document.addEventListener("click",e=>{if(e.target.id==="ov")return closeModal();const nv=e.target.closest("nav a");if(nv){const v=nv.dataset.v;if(v==="out")return store.signOut();st.v=v;home();return draw()}
  const b=e.target.closest("[data-a]");if(!b||!me)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(a!=="del")st.arm="";
  if(a==="clr"){st.from=st.to=st.q="";return draw()}
@@ -268,9 +288,13 @@ document.addEventListener("click",e=>{if(e.target.id==="ov")return closeModal();
   const d={date:v.date,dp:v.dp,r:old?{...old.r,m:v.m}:rates(cfg,v.m),fdName:v.fdName,nmName:v.nmName,by:me.name};if(k==="entries")d.cid=st.cid;
   guard(old?store.upd(k,old.id,d):store.add(k,d));st.edit=null;draw();return toast("Saved")}
  if(a==="del"){if(st.arm!==k+id){st.arm=k+id;return drawData()}st.arm="";
-  if(k==="c"){D.ent.filter(x=>x.cid===id).forEach(x=>guard(store.del("entries",x.id)));D.pro.filter(x=>x.cid===id).forEach(x=>guard(store.del("profits",x.id)));guard(store.del("customers",id))}else guard(store.del(k,id));return}
+  if(k==="c"){D.ent.filter(x=>x.cid===id).forEach(x=>guard(store.del("entries",x.id)));D.pro.filter(x=>x.cid===id).forEach(x=>guard(store.del("profits",x.id)));D.sal.filter(x=>x.pay&&x.cid===id).forEach(x=>guard(store.del("salary",x.id)));guard(store.del("customers",id))}else guard(store.del(k,id));return}
  if(a==="mt"){st.mt=b.dataset.t;st.showP=false;st.editP=null;return draw()}
- if(a==="pe")return openProfit(id||null);if(a==="pecancel")return closeModal();
+ if(a==="payopen")return openPay(id||null);
+ if(a==="paysave"){const cid=$("#pay_c").value,c=D.cust.find(x=>x.id===cid),p=n($("#pay_p").value),w=n($("#pay_w").value);if(!c)return toast("Select a customer");if(!(p>0||w>0))return toast("Enter the profit or the withdraw amount");
+  const d={pay:true,date:$("#pay_d").value||today(),cid,name:c.name,uid:c.uid,fdName:$("#pay_f").value.trim(),nmName:$("#pay_n").value.trim(),profit:p,wd:w,gross:+(p-w).toFixed(4),by:me.name};
+  guard(st.pay&&st.pay.id?store.upd("salary",st.pay.id,d):store.add("salary",d));closeModal();return toast("Saved")}
+ if(a==="pe")return openProfit(id||null);if(a==="pecancel"||a==="paycancel")return closeModal();
  if(a==="addp"){st.showP=!st.showP;st.editP=null;return draw()}if(a==="editp"){st.showP=true;st.editP=id;return draw()}if(a==="cancelp"){st.showP=false;st.editP=null;return draw()}
  if(a==="savep"){const d={name:$("#pn").value.trim(),position:$("#pp").value.trim(),share:n($("#ps").value),pf:$("#pg").checked};if(!d.name)return toast("Enter the partner name");if(!(d.share>0))return toast("Enter a share greater than 0");
   guard(st.editP?store.upd("partners",st.editP,d):store.add("partners",d));st.showP=false;st.editP=null;return draw()}
@@ -278,10 +302,10 @@ document.addEventListener("click",e=>{if(e.target.id==="ov")return closeModal();
   const dist=pe.dist.map(d=>({id:d.id,n:d.n,w:d.w,pfOk:d.pfOk,pf:d.pfOk?n(($("#pf_"+d.id)||{}).value):0})),d={date:$("#pd").value||today(),cid,name:c.name,uid:c.uid,mp,dist,by:me.name};
   guard(pe.id?store.upd("profits",pe.id,d):store.add("profits",d));closeModal();return toast("Saved")}
  if(a==="bjson")return guard(store.all(adm()).then(o=>dl("dp-backup-"+today()+".json",new Blob([JSON.stringify({v:1,at:Date.now(),...o},null,1)],{type:"application/json"}))));
- if(a==="bcsv"){const r=allRows(),m=matrix(r.ent.concat(r.sal),true);let rows=[m.head].concat(m.body,[m.foot]);if(adm()&&D.pro.length){const pm=pmatrix([...D.pro].sort(byDate));rows=rows.concat([[],["Management profit entries"],pm.head],pm.body,[pm.foot])}return dl("dp-backup-"+today()+".csv",new Blob([csvOf(rows)],{type:"text/csv"}))}
+ if(a==="bcsv"){const r=allRows(),m=matrix(r.ent.concat(r.sal),true);let rows=[m.head].concat(m.body,[m.foot]);const pl=D.sal.filter(e=>e.pay).sort(byDate);if(pl.length){const px=payM(pl,true);rows=rows.concat([[],["Salary Pay"],px.head],px.body,[px.foot])}if(adm()&&D.pro.length){const pm=pmatrix([...D.pro].sort(byDate));rows=rows.concat([[],["Management profit entries"],pm.head],pm.body,[pm.foot])}return dl("dp-backup-"+today()+".csv",new Blob([csvOf(rows)],{type:"text/csv"}))}
  if(a==="bpdf"){const r=allRows(),blocks=[],mk=(t,rows,who)=>{const m=matrix(rows,who);blocks.push({title:t,head:m.head,body:m.body,foot:m.foot,al:m.al})};
   D.cust.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(c=>{const rs=r.ent.filter(x=>x.e.cid===c.id);if(rs.length)mk("Customer: "+c.name+"  UID: "+c.uid,rs,false)});
-  if(r.sal.length)mk("Salary Pay",r.sal,false);if(adm()&&D.pro.length){const pm=pmatrix([...D.pro].sort(byDate));blocks.push({title:"Management profit entries",head:pm.head,body:pm.body,foot:pm.foot,al:pm.al})}if(!blocks.length)return toast("Nothing to export yet");return dl("dp-report-"+today()+".pdf",makePDF(blocks))}
+  if(r.sal.length)mk("Salary Pay (old)",r.sal,false);{const pl=D.sal.filter(e=>e.pay).sort(byDate);if(pl.length){const px=payM(pl,true);blocks.push({title:"Salary Pay",head:px.head,body:px.body,foot:px.foot,al:px.al})}}if(adm()&&D.pro.length){const pm=pmatrix([...D.pro].sort(byDate));blocks.push({title:"Management profit entries",head:pm.head,body:pm.body,foot:pm.foot,al:pm.al})}if(!blocks.length)return toast("Nothing to export yet");return dl("dp-report-"+today()+".pdf",makePDF(blocks))}
  if(a==="restore"){const file=$("#rf").files[0];if(!file)return toast("Choose a backup file first");
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sure? This replaces all data";return}
   file.text().then(t=>{const o=JSON.parse(t);if(!o||!o.customers||!o.entries)throw new Error("This is not a valid backup file");return store.restore(o)}).then(()=>toast("Restore finished")).catch(x=>toast(x.message));b.dataset.sure="";b.textContent="Restore";return}
@@ -294,7 +318,7 @@ document.addEventListener("click",e=>{if(e.target.id==="ov")return closeModal();
   guard(store.addUser(u).then(()=>{toast("User added");$("#un").value=$("#ue").value=$("#up").value=""}));return}
  if(a==="urole"){const u=D.users.find(x=>x.id===id);return guard(store.setUser(id,{role:u.role==="admin"?"manager":"admin"}))}
  if(a==="uact"){const u=D.users.find(x=>x.id===id);return guard(store.setUser(id,{active:!u.active}))}});
-document.addEventListener("input",e=>{const t=e.target;if(t.id==="pc"||t.id==="pm"||(t.id||"").indexOf("pf_")===0)return peUpdate(t.id);if(t.id==="ff"||t.id==="ft"){st.from=$("#ff").value;st.to=$("#ft").value;return drawData()}
+document.addEventListener("input",e=>{const t=e.target;if((t.id||"").indexOf("pay_")===0)return payUpdate(t.id);if(t.id==="pc"||t.id==="pm"||(t.id||"").indexOf("pf_")===0)return peUpdate(t.id);if(t.id==="ff"||t.id==="ft"){st.from=$("#ff").value;st.to=$("#ft").value;return drawData()}
  if(t.id==="fq"){st.q=t.value;return drawData()}if(["fa","fm","fmc"].indexOf(t.id)>-1)preview()});
 
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
