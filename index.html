@@ -46,7 +46,7 @@ td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-sp
 .boxes{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}.bx{margin:0;width:100%;background:linear-gradient(rgba(var(--bc),.13),rgba(var(--bc),.13)),var(--card);border-color:rgba(var(--bc),.6)}.bx table{min-width:0}
 .bx .bt{font-weight:700;font-size:14px;color:var(--ink);height:22px;margin-bottom:8px;padding-left:8px;border-left:4px solid rgb(var(--bc))}
 .bx th{height:40px;padding:0 9px;background:rgb(var(--bc));color:#fff}.bx td{height:46px;padding:0 9px;border-bottom-color:rgba(var(--bc),.35)}.bx tfoot td{border-top-color:rgb(var(--bc))}
-.c0{--bc:37,99,235}.c1{--bc:196,112,0}.c2{--bc:22,128,61}.c3{--bc:124,58,237}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair .bx{min-width:0}.bx.team{max-width:460px}
+.c0{--bc:37,99,235}.c1{--bc:196,112,0}.c2{--bc:22,128,61}.c3{--bc:124,58,237}.c4{--bc:71,85,105}.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.trio .bx{min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair .bx{min-width:0}.bx.team{max-width:460px}
 @media (max-width:760px){.pair{grid-template-columns:1fr}}
 @media (max-width:760px){.app{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;padding:8px 0}nav h1,nav small,nav .sp{display:none}nav a{border-left:0;border-bottom:3px solid transparent;padding:10px 14px;white-space:nowrap}nav a.on{border-bottom-color:var(--acc)}main{padding:14px}}
 </style></head>
@@ -135,9 +135,13 @@ const tableHTML=(m,actions)=>'<div class="card tw"><table><thead><tr>'+m.head.ma
  '</tbody><tfoot><tr>'+m.foot.map((c,i)=>'<td class="'+m.al[i]+'">'+cell(c)+"</td>").join("")+(actions?"<td></td>":"")+"</tr></tfoot></table></div>";
 
 const rg=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
-function boxT(cls,title,m,c,actions){return'<div class="card tw bx '+cls+'"><div class="bt">'+title+'</div><table><thead><tr>'+c.map(i=>'<th class="'+m.al[i]+'">'+esc(m.head[i])+"</th>").join("")+(actions?"<th></th>":"")+"</tr></thead><tbody>"+
+function boxT(cls,title,m,c,actions,lab){lab=lab||{};return'<div class="card tw bx '+cls+'"><div class="bt">'+title+'</div><table><thead><tr>'+c.map(i=>'<th class="'+m.al[i]+'">'+esc(lab[i]||m.head[i])+"</th>").join("")+(actions?"<th></th>":"")+"</tr></thead><tbody>"+
   (m.body.map((r,ri)=>"<tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(r[i])+"</td>").join("")+(actions?"<td>"+actions(ri)+"</td>":"")+"</tr>").join("")||'<tr><td class="l mut" colspan="'+(c.length+1)+'">No entries yet.</td></tr>')+
   "</tbody><tfoot><tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(m.foot[i])+"</td>").join("")+(actions?"<td></td>":"")+"</tr></tfoot></table></div>"}
+function profitBoxes(g){const pm=pmatrix(g),order=parts().map(p=>p.id),idx=pm.ids.map((id,j)=>j).sort((a,b)=>{const x=order.indexOf(pm.ids[a]),y=order.indexOf(pm.ids[b]);return(x<0?999:x)-(y<0?999:y)}),cols=["c0","c3","c1","c2"];
+ const act=i=>'<button class="btn g s" data-a="pe" data-id="'+g[i].id+'">Edit</button> '+delBtn("profits",g[i].id);
+ return'<div class="boxes">'+boxT("c4","Management profit",pm,[0,1,2,3],act)+'<div class="trio">'+idx.map((j,k)=>{const id=pm.ids[j],pf=g.some(p=>p.dist.some(d=>d.id===id&&d.pfOk)),b=4+3*j;
+  return boxT(cols[k%4],esc(pm.names[j]),pm,pf?[0,b,b+1,b+2]:[0,b,b+2],null,{[b]:"Amount",[b+1]:"Platform fees",[b+2]:"Total"})}).join("")+"</div></div>"}
 function boxesHTML(m,actions){const o=m.who?1:0,id=rg(0,o),k=m.head.length-1;let out='<div class="boxes">'+boxT("c0","Calculation",m,rg(0,8+o),actions)+
  '<div class="pair">'+boxT("c1","FD collect",m,id.concat([9+o,10+o]))+boxT("c3","NM collect",m,id.concat([11+o,12+o]))+"</div>";
  if(m.names.length){const tot=m.names.reduce((a,nm)=>a+(m.T["s"+nm]||0),0);
@@ -194,7 +198,7 @@ const P={
     parts().map(x=>'<tr><td class="l">'+esc(x.name)+'</td><td class="l">'+esc(x.position)+"</td><td>"+x.share+'</td><td class="l">'+(x.pf?"Yes":"No")+'</td><td><button class="btn g s" data-a="editp" data-id="'+x.id+'">Edit</button> '+delBtn("partners",x.id)+"</td></tr>").join("")+
     (D.part.length?"":'<tr><td class="l mut" colspan="5">No partners yet. Add Roy, Aryan and Marco to start.</td></tr>')+'</tbody></table><p class="note">Total share units: '+tw+". A profit amount is divided by these shares. Changes apply to new profit entries only.</p></div>"]}
   const list=D.pro.filter(x=>inRange(x)&&(!q||(x.name+" "+x.uid).toLowerCase().includes(q))).sort(byDate),pm=pmatrix(list),gs=grp(list);
-  if(tab==="profits")return[head+filterBar(),gs.map(g=>custHead(g)+tableHTML(pmatrix(g),i=>'<button class="btn g s" data-a="pe" data-id="'+g[i].id+'">Edit</button> '+delBtn("profits",g[i].id))).join("")||'<div class="card mut">No profit entries yet.</div>'];
+  if(tab==="profits")return[head+filterBar(),gs.map(g=>custHead(g)+profitBoxes(g)).join("")||'<div class="card mut">No profit entries yet.</div>'];
   return[head+filterBar(),'<h3 style="margin-top:0">All customers</h3><div class="grid">'+kc("Management profit counted",pm.T.mp,"g")+"</div>"+totTable(pm)+gs.map(g=>{const p1=pmatrix(g);return custHead(g)+'<div class="grid">'+kc("Management profit",p1.T.mp,"g")+"</div>"+totTable(p1)}).join("")]},
  backup(){return['<h2>Backup</h2><div class="card"><p>Download everything (customers, entries, salary pay and settings).</p><div class="row"><button class="btn" data-a="bjson">Download backup (JSON)</button><button class="btn" data-a="bcsv">Download CSV</button><button class="btn" data-a="bpdf">Download PDF</button></div></div>'+
   (adm()?'<div class="card"><h3 style="margin-top:0">Restore</h3><p class="note">Choose a JSON backup file. This replaces all current customers, entries and salary pay.</p><div class="row"><label>Backup file<input type="file" id="rf" accept=".json,application/json"></label><button class="btn d" data-a="restore">Restore</button></div></div>':""),""]},
