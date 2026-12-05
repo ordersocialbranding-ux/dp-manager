@@ -43,6 +43,10 @@ td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-sp
 .ov{position:fixed;inset:0;background:rgba(5,12,24,.6);display:grid;place-items:center;padding:14px;z-index:8}
 .mdl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:600px;max-height:92vh;overflow:auto}.mdl table{min-width:0}
 .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.chk input{width:auto}
+.boxes{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}.bx{margin:0;width:100%;background:linear-gradient(rgba(var(--bc),.13),rgba(var(--bc),.13)),var(--card);border-color:rgba(var(--bc),.6)}.bx table{min-width:0}
+.bx .bt{font-weight:700;font-size:14px;color:var(--ink);height:22px;margin-bottom:8px;padding-left:8px;border-left:4px solid rgb(var(--bc))}
+.bx th{height:40px;padding:0 9px;background:rgb(var(--bc));color:#fff}.bx td{height:46px;padding:0 9px;border-bottom-color:rgba(var(--bc),.35)}.bx tfoot td{border-top-color:rgb(var(--bc))}
+.c0{--bc:37,99,235}.c1{--bc:196,112,0}.c2{--bc:22,128,61}
 @media (max-width:760px){.app{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;padding:8px 0}nav h1,nav small,nav .sp{display:none}nav a{border-left:0;border-bottom:3px solid transparent;padding:10px 14px;white-space:nowrap}nav a.on{border-bottom-color:var(--acc)}main{padding:14px}}
 </style></head>
 <body><div id="app"></div>
@@ -66,7 +70,7 @@ function matrix(rows,who){const names=[];rows.forEach(x=>x.c.staff.forEach(s=>na
   const st=names.map(nm=>{const s=c.staff.find(z=>z.n===nm);if(s)add("s"+nm,s.v);return s?s.v:""});
   return(who?[x.who||""]:[]).concat([fd(e.date),e.dp,e.r.m+"%",c.mer,c.a1,c.plat,c.a2,c.mgmt,c.team,e.fdName||"",c.fd,e.nmName||"",c.nm],st)});
  const foot=(who?["Total",""]:["Total"]).concat([T.dp||0,"",T.mer||0,T.a1||0,T.plat||0,T.a2||0,T.mgmt||0,T.team||0,"",T.fd||0,"",T.nm||0],names.map(nm=>T["s"+nm]||0));
- return{head,body,foot,al,T,names}}
+ return{head,body,foot,al,T,names,who}}
 const rowsOf=l=>l.map(e=>({e,c:calc(e.dp,e.r)}));
 const cell=v=>typeof v==="number"?f(v):esc(v);
 
@@ -129,6 +133,21 @@ const tableHTML=(m,actions)=>'<div class="card tw"><table><thead><tr>'+m.head.ma
  (m.body.map((r,ri)=>"<tr>"+r.map((c,i)=>'<td class="'+m.al[i]+'">'+cell(c)+"</td>").join("")+(actions?"<td>"+actions(ri)+"</td>":"")+"</tr>").join("")||'<tr><td class="l mut" colspan="'+(m.head.length+1)+'">No entries yet.</td></tr>')+
  '</tbody><tfoot><tr>'+m.foot.map((c,i)=>'<td class="'+m.al[i]+'">'+cell(c)+"</td>").join("")+(actions?"<td></td>":"")+"</tr></tfoot></table></div>";
 
+const rg=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
+function boxesHTML(m,actions){const o=m.who?1:0,id=rg(0,o),k=m.head.length-1,sets=[["Calculation",rg(0,8+o)],["FD and NM collect",id.concat(rg(9+o,12+o))]];
+ if(m.names.length)sets.push(["Team split",id.concat(rg(13+o,k))]);const last=sets.length-1;
+ return'<div class="boxes">'+sets.map((s,si)=>{const c=s[1],act=actions&&si===last;
+  return'<div class="card tw bx c'+si+'"><div class="bt">'+s[0]+'</div><table><thead><tr>'+c.map(i=>'<th class="'+m.al[i]+'">'+esc(m.head[i])+"</th>").join("")+(act?"<th></th>":"")+"</tr></thead><tbody>"+
+  (m.body.map((r,ri)=>"<tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(r[i])+"</td>").join("")+(act?"<td>"+actions(ri)+"</td>":"")+"</tr>").join("")||'<tr><td class="l mut" colspan="'+(c.length+1)+'">No entries yet.</td></tr>')+
+  "</tbody><tfoot><tr>"+c.map(i=>'<td class="'+m.al[i]+'">'+cell(m.foot[i])+"</td>").join("")+(act?"<td></td>":"")+"</tr></tfoot></table></div>"}).join("")+"</div>"}
+const parts=()=>D.part.slice().sort((a,b)=>n(b.share)-n(a.share)||(a.at||0)-(b.at||0));
+const grp=l=>{const g={};l.forEach(x=>{(g[x.cid]=g[x.cid]||[]).push(x)});return Object.keys(g).map(k=>g[k]).sort((a,b)=>String(a[0].name).localeCompare(String(b[0].name)))};
+const custHead=g=>"<h3>"+esc(g[0].name)+' <span class="mut" style="font-size:13px;font-weight:400">'+esc(g[0].uid)+"</span></h3>";
+const totTable=pm=>{const rows=pm.ids.map((id,i)=>{const x=D.part.find(z=>z.id===id);return[pm.names[i],x?x.position:"",pm.T[id+"s"]||0,pm.T[id+"p"]||0,pm.T[id+"t"]||0]}),S=[2,3,4].map(k=>rows.reduce((a,r)=>a+r[k],0));
+ return'<div class="card tw"><table><thead><tr><th class="l">Name</th><th class="l">Position</th><th>Amount</th><th>Platform fees</th><th>Total</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr><td class="l">'+esc(r[0])+'</td><td class="l">'+esc(r[1])+"</td><td>"+f(r[2])+"</td><td>"+f(r[3])+"</td><td><b>"+f(r[4])+"</b></td></tr>").join("")+(rows.length?"":'<tr><td class="l mut" colspan="5">No profit entries yet.</td></tr>')+
+  '</tbody><tfoot><tr><td class="l">Total</td><td></td><td>'+f(S[0])+"</td><td>"+f(S[1])+"</td><td>"+f(S[2])+"</td></tr></tfoot></table></div>"};
+
 /* ---- entry form (customer entries and salary pay) ---- */
 function entryForm(kind){const e=st.edit?(kind==="entries"?D.ent:D.sal).find(x=>x.id===st.edit):null,o=cfg.mOpts,m=e?e.r.m:o[0],known=o.indexOf(m)>-1;
  return '<div class="card"><h3 style="margin-top:0">'+(e?"Edit entry":"New entry")+'</h3><div class="row"><label>Date<input type="date" id="fdte" value="'+(e?e.date:today())+'"></label>'+
@@ -158,24 +177,21 @@ const P={
  detail(){const c=D.cust.find(x=>x.id===st.cid);if(!c){st.v="cust";return P.cust()}
   const l=D.ent.filter(e=>e.cid===c.id&&inRange(e)).sort(byDate),m=matrix(rowsOf(l));
   return['<div class="top"><h2 style="margin:0">'+esc(c.name)+' <span class="mut" style="font-size:14px;font-weight:400">'+esc(c.uid)+'</span></h2><button class="btn g" data-a="back">Back to customers</button></div>'+entryForm("entries")+filterBar(false),
-   tableHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("entries",l[i].id))]},
+   boxesHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("entries",l[i].id))]},
  sal(){const l=D.sal.filter(inRange).sort(byDate),m=matrix(rowsOf(l));
-  return['<h2>Salary Pay</h2>'+entryForm("salary")+filterBar(false),tableHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("salary",l[i].id))+
+  return['<h2>Salary Pay</h2>'+entryForm("salary")+filterBar(false),boxesHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("salary",l[i].id))+
    (m.names.length?'<div class="card tw"><table><thead><tr><th class="l">Staff</th><th>Percentage</th><th>Net salary</th></tr></thead><tbody>'+m.names.map(x=>{const s=cfg.staff.find(z=>z.n===x);return'<tr><td class="l">'+esc(x)+"</td><td>"+(s?s.p+"%":"")+"</td><td>"+f(m.T["s"+x])+"</td></tr>"}).join("")+"</tbody></table></div>":"")]},
  mgmt(){const tab=st.mt,q=st.q.trim().toLowerCase();
   const head='<div class="top"><h2 style="margin:0">Management</h2><button class="btn a" data-a="pe">Profit Entry</button></div><div class="tabs">'+[["partners","Partners"],["profits","Profit entries"],["total","Total"]].map(t=>'<button class="tab'+(tab===t[0]?" on":"")+'" data-a="mt" data-t="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>";
   if(tab==="partners"){const p=st.editP?D.part.find(x=>x.id===st.editP):{name:"",position:"Partner",share:1,pf:false},tw=D.part.reduce((a,x)=>a+n(x.share),0);
    return[head+'<div class="top"><span class="mut">Share: 1 = full share, 0.5 = half share</span><button class="btn a" data-a="addp">'+(st.showP?"Close":"+ Add partner")+"</button></div>"+
-    (st.showP?'<div class="card"><div class="row"><label>Name<input id="pn" value="'+esc(p.name)+'"></label><label>Position<input id="pp" value="'+esc(p.position)+'"></label><label>Share<input id="ps" type="number" step="any" value="'+p.share+'"></label><label class="chk"><input type="checkbox" id="pg"'+(p.pf?" checked":"")+'> Gets platform fees</label><button class="btn a" data-a="savep">Save</button><button class="btn g" data-a="cancelp">Cancel</button></div></div>':""),
+    (st.showP?'<div class="card"><div class="row"><label>Name<input id="pn" value="'+esc(p.name)+'"></label><label>Position<input id="pp" value="'+esc(p.position)+'"></label><label>Share<input id="ps" type="number" step="any" value="'+p.share+'"></label><label class="chk"><input type="checkbox" id="pg"'+(p.pf?" checked":"")+'> Gets platform fees (tick only Roy and Aryan)</label><button class="btn a" data-a="savep">Save</button><button class="btn g" data-a="cancelp">Cancel</button></div></div>':""),
     '<div class="card tw"><table><thead><tr><th class="l">Name</th><th class="l">Position</th><th>Share</th><th class="l">Platform fees</th><th></th></tr></thead><tbody>'+
-    D.part.map(x=>'<tr><td class="l">'+esc(x.name)+'</td><td class="l">'+esc(x.position)+"</td><td>"+x.share+'</td><td class="l">'+(x.pf?"Yes":"No")+'</td><td><button class="btn g s" data-a="editp" data-id="'+x.id+'">Edit</button> '+delBtn("partners",x.id)+"</td></tr>").join("")+
+    parts().map(x=>'<tr><td class="l">'+esc(x.name)+'</td><td class="l">'+esc(x.position)+"</td><td>"+x.share+'</td><td class="l">'+(x.pf?"Yes":"No")+'</td><td><button class="btn g s" data-a="editp" data-id="'+x.id+'">Edit</button> '+delBtn("partners",x.id)+"</td></tr>").join("")+
     (D.part.length?"":'<tr><td class="l mut" colspan="5">No partners yet. Add Roy, Aryan and Marco to start.</td></tr>')+'</tbody></table><p class="note">Total share units: '+tw+". A profit amount is divided by these shares. Changes apply to new profit entries only.</p></div>"]}
-  const list=D.pro.filter(x=>inRange(x)&&(!q||(x.name+" "+x.uid).toLowerCase().includes(q))).sort(byDate),pm=pmatrix(list);
-  if(tab==="profits")return[head+filterBar(),tableHTML(pm,i=>'<button class="btn g s" data-a="pe" data-id="'+list[i].id+'">Edit</button> '+delBtn("profits",list[i].id))];
-  const rows=pm.ids.map((id,i)=>{const x=D.part.find(z=>z.id===id);return[pm.names[i],x?x.position:"",pm.T[id+"s"]||0,pm.T[id+"p"]||0,pm.T[id+"t"]||0]}),S=[2,3,4].map(k=>rows.reduce((a,r)=>a+r[k],0));
-  return[head+filterBar(),'<div class="grid">'+kc("Management profit counted",pm.T.mp,"g")+"</div>"+'<div class="card tw"><table><thead><tr><th class="l">Name</th><th class="l">Position</th><th>Amount</th><th>Platform fees</th><th>Total</th></tr></thead><tbody>'+
-   rows.map(r=>'<tr><td class="l">'+esc(r[0])+'</td><td class="l">'+esc(r[1])+"</td><td>"+f(r[2])+"</td><td>"+f(r[3])+"</td><td><b>"+f(r[4])+"</b></td></tr>").join("")+(rows.length?"":'<tr><td class="l mut" colspan="5">No profit entries yet.</td></tr>')+
-   '</tbody><tfoot><tr><td class="l">Total</td><td></td><td>'+f(S[0])+"</td><td>"+f(S[1])+"</td><td>"+f(S[2])+"</td></tr></tfoot></table></div>"]},
+  const list=D.pro.filter(x=>inRange(x)&&(!q||(x.name+" "+x.uid).toLowerCase().includes(q))).sort(byDate),pm=pmatrix(list),gs=grp(list);
+  if(tab==="profits")return[head+filterBar(),gs.map(g=>custHead(g)+tableHTML(pmatrix(g),i=>'<button class="btn g s" data-a="pe" data-id="'+g[i].id+'">Edit</button> '+delBtn("profits",g[i].id))).join("")||'<div class="card mut">No profit entries yet.</div>'];
+  return[head+filterBar(),'<h3 style="margin-top:0">All customers</h3><div class="grid">'+kc("Management profit counted",pm.T.mp,"g")+"</div>"+totTable(pm)+gs.map(g=>{const p1=pmatrix(g);return custHead(g)+'<div class="grid">'+kc("Management profit",p1.T.mp,"g")+"</div>"+totTable(p1)}).join("")]},
  backup(){return['<h2>Backup</h2><div class="card"><p>Download everything (customers, entries, salary pay and settings).</p><div class="row"><button class="btn" data-a="bjson">Download backup (JSON)</button><button class="btn" data-a="bcsv">Download CSV</button><button class="btn" data-a="bpdf">Download PDF</button></div></div>'+
   (adm()?'<div class="card"><h3 style="margin-top:0">Restore</h3><p class="note">Choose a JSON backup file. This replaces all current customers, entries and salary pay.</p><div class="row"><label>Backup file<input type="file" id="rf" accept=".json,application/json"></label><button class="btn d" data-a="restore">Restore</button></div></div>':""),""]},
  settings(){const s=cfg,tot=s.fd+s.nm+s.staff.reduce((a,x)=>a+n(x.p),0);
@@ -204,7 +220,7 @@ function peUpdate(src){const pe=st.pe;if(!pe||!$("#pc"))return;const cid=$("#pc"
  pe.dist.forEach(d=>{const el=$("#pf_"+d.id),pf=el?n(el.value):0,sh=mp*n(d.w)/tw;T[0]+=sh;T[1]+=pf;T[2]+=sh+pf;h+='<tr><td class="l">'+esc(d.n)+"</td><td>"+f(sh)+"</td><td>"+f(pf)+"</td><td>"+f(sh+pf)+"</td></tr>"});
  $("#pt").innerHTML=h+'</tbody><tfoot><tr><td class="l">Total</td><td>'+f(T[0])+"</td><td>"+f(T[1])+"</td><td>"+f(T[2])+"</td></tr></tfoot>"}
 function openProfit(id){const pr=id?D.pro.find(x=>x.id===id):null;if(!pr&&!D.part.length)return toast("Add partners first (Management > Partners)");
- st.pe={id:id||null,dist:pr?pr.dist.map(d=>({...d})):D.part.map(p=>({id:p.id,n:p.name,w:n(p.share),pfOk:!!p.pf,pf:0}))};
+ st.pe={id:id||null,dist:pr?pr.dist.map(d=>({...d})):parts().map(p=>({id:p.id,n:p.name,w:n(p.share),pfOk:!!p.pf,pf:0}))};
  const opts=D.cust.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'"'+(pr&&pr.cid===c.id?" selected":"")+">"+esc(c.name)+" — "+esc(c.uid)+"</option>").join("");
  const o=document.createElement("div");o.className="ov";o.id="ov";
  o.innerHTML='<div class="mdl" role="dialog" aria-label="Profit entry"><h3 style="margin-top:0">'+(pr?"Edit profit entry":"Profit entry")+'</h3><div class="row"><label>Date<input type="date" id="pd" value="'+(pr?pr.date:today())+'"></label><label>Customer<select id="pc"><option value="">Select customer</option>'+opts+'</select></label><label>UID<input id="pu" readonly></label></div>'+
