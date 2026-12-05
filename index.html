@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DP Manager</title>
+<style>
+:root{--bg:#f2f4f8;--card:#fff;--ink:#14213d;--mut:#66708a;--line:#dde2ec;--side:#10243f;--sink:#c9d3e6;--acc:#f5a300;--pos:#127a3e;--neg:#c62828;--in:#f7f9fc}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#12203a;--ink:#e8edf7;--mut:#93a0bd;--line:#243353;--side:#070f1b;--sink:#a9b6d1;--pos:#4cd484;--neg:#ff7b7b;--in:#0d182d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--side);color:var(--sink);padding:18px 0;display:flex;flex-direction:column}
+nav h1{margin:0 18px 4px;font-size:16px;color:#fff}nav small{display:block;margin:0 18px 14px;font-size:12px}
+nav a{display:block;padding:11px 18px;color:inherit;border-left:4px solid transparent;cursor:pointer}
+nav a:hover{color:#fff;background:rgba(255,255,255,.06)}nav a.on{color:#fff;background:rgba(255,255,255,.1);border-left-color:var(--acc)}
+nav .sp{flex:1}
+main{padding:22px;min-width:0}
+h2{margin:0 0 14px;font-size:21px}h3{margin:20px 0 10px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.k small{color:var(--mut);display:block}.k b{font-size:19px}
+.k.g{border-color:var(--pos)}.k.o{border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);flex:1 1 130px;min-width:0}
+input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--in);width:100%}
+.btn{border:0;border-radius:8px;padding:9px 16px;background:var(--side);color:#fff;font-weight:600;cursor:pointer}
+@media (prefers-color-scheme:dark){.btn{background:#2c4a78}}
+.btn.a{background:var(--acc);color:#1b1b1b}.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.s{padding:5px 10px;font-size:13px}.btn.d{background:transparent;color:var(--neg);border:1px solid var(--neg)}.btn.d.sure{background:var(--neg);color:#fff}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}
+th{background:var(--side);color:#fff;font-weight:600;font-size:12.5px;text-align:right;padding:8px 9px;white-space:nowrap}
+td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.l{text-align:left}tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.link{background:none;border:0;padding:0;font-weight:600;text-decoration:underline;cursor:pointer}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mut{color:var(--mut)}.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:#fff;padding:10px 18px;border-radius:10px;z-index:9;max-width:90vw}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}.login form{width:100%;max-width:360px}
+.login input{margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:0;padding:9px 14px;border-bottom:3px solid transparent;cursor:pointer;font-weight:600;color:var(--mut);white-space:nowrap}.tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.ov{position:fixed;inset:0;background:rgba(5,12,24,.6);display:grid;place-items:center;padding:14px;z-index:8}
+.mdl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:600px;max-height:92vh;overflow:auto}.mdl table{min-width:0}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.chk input{width:auto}
+@media (max-width:760px){.app{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;padding:8px 0}nav h1,nav small,nav .sp{display:none}nav a{border-left:0;border-bottom:3px solid transparent;padding:10px 14px;white-space:nowrap}nav a.on{border-bottom-color:var(--acc)}main{padding:14px}}
+</style></head>
+<body><div id="app"></div>
+<script type="module">
+const $=s=>document.querySelector(s),n=v=>parseFloat(v)||0,f=v=>n(v).toLocaleString("en-US",{maximumFractionDigits:2});
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const fd=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"short"}).replace(" ","-"):"";
+const G="https://www.gstatic.com/firebasejs/10.12.2/",Q=new URLSearchParams(location.search);
+const DEF={p:5,mg:50,fd:36,nm:10,mOpts:[10,15],staff:[{n:"Roy",p:15},{n:"Aryan",p:15},{n:"Marco",p:15},{n:"Professor",p:9}]};
+
+/* ---- the sheet calculation ---- */
+function calc(dp,r){const mer=dp*r.m/100,a1=dp-mer,plat=a1*r.p/100,a2=a1-plat,mgmt=a2*r.mg/100,team=a2-mgmt;
+ return{mer,a1,plat,a2,mgmt,team,fd:team*r.fd/100,nm:team*r.nm/100,staff:r.staff.map(s=>({n:s.n,v:team*s.p/100}))}}
+const rates=(c,m)=>({m,p:c.p,mg:c.mg,fd:c.fd,nm:c.nm,staff:c.staff.map(s=>({n:s.n,p:s.p}))});
+function matrix(rows,who){const names=[];rows.forEach(x=>x.c.staff.forEach(s=>names.indexOf(s.n)<0&&names.push(s.n)));
+ const head=(who?["Customer"]:[]).concat(["Date","Killing DP","Merch %","Merchant Fees","Amount","Plat. Fees","Amount","Management","Team","FD Name","FD Amount","NM Name","NM Amount"],names);
+ const al=head.map((h,i)=>(h==="Customer"||h==="Date"||h==="FD Name"||h==="NM Name")?"l":"r"),T={};
+ const add=(k,v)=>T[k]=(T[k]||0)+v;
+ const body=rows.map(x=>{const{e,c}=x;["dp","mer","a1","plat","a2","mgmt","team","fd","nm"].forEach(k=>add(k,k==="dp"?e.dp:c[k]));
+  const st=names.map(nm=>{const s=c.staff.find(z=>z.n===nm);if(s)add("s"+nm,s.v);return s?s.v:""});
+  return(who?[x.who||""]:[]).concat([fd(e.date),e.dp,e.r.m+"%",c.mer,c.a1,c.plat,c.a2,c.mgmt,c.team,e.fdName||"",c.fd,e.nmName||"",c.nm],st)});
+ const foot=(who?["Total",""]:["Total"]).concat([T.dp||0,"",T.mer||0,T.a1||0,T.plat||0,T.a2||0,T.mgmt||0,T.team||0,"",T.fd||0,"",T.nm||0],names.map(nm=>T["s"+nm]||0));
+ return{head,body,foot,al,T,names}}
+const rowsOf=l=>l.map(e=>({e,c:calc(e.dp,e.r)}));
+const cell=v=>typeof v==="number"?f(v):esc(v);
+
+/* ---- tiny PDF writer (no libraries) ---- */
+function makePDF(blocks){const W=842,H=595,M=26,pages=[];let ops=[],y=H-M;
+ const np=()=>{pages.push(ops.join("\n"));ops=[];y=H-M};
+ const line=(s,fs,b)=>{if(y<M+fs)np();ops.push("BT /F"+(b?2:1)+" "+fs+" Tf "+M+" "+y+" Td ("+s.replace(/[^\x20-\x7e]/g,"?").replace(/([\\()])/g,"\\$1")+") Tj ET");y-=fs*1.45};
+ blocks.forEach(b=>{const t=[b.head].concat(b.body.map(r=>r.map(c=>typeof c==="number"?f(c):String(c))),[b.foot.map(c=>typeof c==="number"?f(c):String(c))]);
+  const w=b.head.map((_,i)=>Math.max.apply(null,t.map(r=>(r[i]||"").length))),len=w.reduce((a,c)=>a+c+2,0),fs=Math.min(8,(W-2*M)/(len*0.6));
+  const ln=r=>r.map((c,i)=>b.al[i]==="l"?(c||"").padEnd(w[i]):(c||"").padStart(w[i])).join("  ");
+  y-=4;line(b.title,10,1);line(ln(t[0]),fs,1);t.slice(1,-1).forEach(r=>line(ln(r),fs,0));line(ln(t[t.length-1]),fs,1);y-=8});
+ np();const o=[];const k=pages.length,add=s=>o.push(s);
+ add("<</Type/Catalog/Pages 2 0 R>>");add("<</Type/Pages/Kids["+pages.map((_,i)=>(6+2*i)+" 0 R").join(" ")+"]/Count "+k+">>");
+ add("<</Type/Font/Subtype/Type1/BaseFont/Courier>>");add("<</Type/Font/Subtype/Type1/BaseFont/Courier-Bold>>");
+ pages.forEach((p,i)=>{add("<</Length "+p.length+">>\nstream\n"+p+"\nendstream");add("<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+W+" "+H+"]/Contents "+(5+2*i)+" 0 R/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>>>")});
+ let s="%PDF-1.4\n";const off=[];o.forEach((x,i)=>{off.push(s.length);s+=(i+1)+" 0 obj\n"+x+"\nendobj\n"});
+ const xr=s.length;s+="xref\n0 "+(o.length+1)+"\n0000000000 65535 f \n"+off.map(x=>String(x).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size "+(o.length+1)+"/Root 1 0 R>>\nstartxref\n"+xr+"\n%%EOF";
+ return new Blob([s],{type:"application/pdf"})}
+function dl(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+/* ---- demo store (in memory, ?demo or ?demo=manager) ---- */
+function memStore(role){let id=100;const sub={},now=Date.now();
+ const D={customers:[{id:"c1",name:"Emdadul",uid:"IAA-100299",at:now}],entries:[{id:"e1",cid:"c1",date:today(),dp:62888,r:rates(DEF,10),fdName:"Farabi",nmName:"Bean",at:now}],salary:[],partners:[{id:"p1",name:"Roy",position:"Partner",share:1,pf:true},{id:"p2",name:"Aryan",position:"Partner",share:1,pf:true},{id:"p3",name:"Marco",position:"Partner",share:0.5,pf:false}],profits:[],users:[{id:"u1",name:"Demo Admin",email:"admin@demo.test",role:"admin",active:true},{id:"u2",name:"Demo Manager",email:"manager@demo.test",role:"manager",active:true}],settings:JSON.parse(JSON.stringify(DEF))};
+ const get=c=>JSON.parse(JSON.stringify(D[c])),emit=c=>(sub[c]||[]).forEach(cb=>cb(get(c)));
+ return{demo:1,onUser(cb){cb({uid:"u1",name:"Demo",role:role==="manager"?"manager":"admin",active:true})},signIn(){},signOut(){location.search=""},
+  watch(c,cb){(sub[c]=sub[c]||[]).push(cb);cb(get(c))},async add(c,d){D[c].push({id:"m"+ ++id,...d,at:Date.now()});emit(c)},
+  async upd(c,i,d){Object.assign(D[c].find(x=>x.id===i),d);emit(c)},async del(c,i){D[c]=D[c].filter(x=>x.id!==i);emit(c)},
+  async saveSettings(d){D.settings=d;emit("settings")},async all(a){const o={customers:get("customers"),entries:get("entries"),salary:get("salary"),settings:get("settings")};if(a){o.partners=get("partners");o.profits=get("profits")}return o},
+  async restore(o){["customers","entries","salary"].forEach(c=>{D[c]=o[c]||[];emit(c)});["partners","profits"].forEach(c=>{if(o[c]){D[c]=o[c];emit(c)}});if(o.settings){D.settings=o.settings;emit("settings")}},
+  async addUser(u){D.users.push({id:"m"+ ++id,name:u.name,email:u.email,role:u.role,active:true});emit("users")},async setUser(i,p){Object.assign(D.users.find(x=>x.id===i),p);emit("users")},async setup(){}}}
+
+/* ---- Firebase store ---- */
+async function fbStore(cfg){const[A,F,U]=await Promise.all([import(G+"firebase-app.js"),import(G+"firebase-firestore.js"),import(G+"firebase-auth.js")]);
+ const app=A.initializeApp(cfg),db=F.getFirestore(app),au=U.getAuth(app),col=c=>F.collection(db,c),dc=(c,i)=>F.doc(db,c,i);
+ return{onUser(cb){U.onAuthStateChanged(au,async u=>{if(!u)return cb(null);const s=await F.getDoc(dc("users",u.uid));cb(s.exists()?{uid:u.uid,...s.data()}:{uid:u.uid,none:true})})},
+  signIn:(e,p)=>U.signInWithEmailAndPassword(au,e,p),signOut:()=>U.signOut(au),
+  async setup(name,email,pw){const c=await U.createUserWithEmailAndPassword(au,email,pw);try{const b=F.writeBatch(db);b.set(dc("users",c.user.uid),{name,email,role:"admin",active:true});b.set(dc("meta","setup"),{at:Date.now()});await b.commit()}catch(e){await c.user.delete();throw new Error("Setup is already done. Ask your admin to create your account.")}},
+  async addUser(u){const sec=A.initializeApp(cfg,"sec"+Date.now()),sa=U.getAuth(sec);try{const c=await U.createUserWithEmailAndPassword(sa,u.email,u.pw);await F.setDoc(dc("users",c.user.uid),{name:u.name,email:u.email,role:u.role,active:true})}finally{await U.signOut(sa)}},
+  setUser:(i,p)=>F.updateDoc(dc("users",i),p),
+  watch(c,cb){if(c==="settings")return F.onSnapshot(dc("settings","config"),s=>cb(s.exists()?s.data():null),e=>console.error(e));
+   return F.onSnapshot(col(c),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.error(e))},
+  add:(c,d)=>F.addDoc(col(c),{...d,at:Date.now()}),upd:(c,i,d)=>F.updateDoc(dc(c,i),d),del:(c,i)=>F.deleteDoc(dc(c,i)),saveSettings:d=>F.setDoc(dc("settings","config"),d),
+  async all(a){const o={};for(const c of["customers","entries","salary"].concat(a?["partners","profits"]:[]))o[c]=(await F.getDocs(col(c))).docs.map(d=>({id:d.id,...d.data()}));const s=await F.getDoc(dc("settings","config"));o.settings=s.exists()?s.data():null;return o},
+  async restore(o){const ops=[];for(const c of["customers","entries","salary"].concat(["partners","profits"].filter(k=>o[k]))){(await F.getDocs(col(c))).docs.forEach(d=>ops.push(b=>b.delete(d.ref)));(o[c]||[]).forEach(x=>{const{id,...rest}=x;ops.push(b=>b.set(dc(c,id),rest))})}
+   if(o.settings)ops.push(b=>b.set(dc("settings","config"),o.settings));for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(db);ops.slice(i,i+400).forEach(op=>op(b));await b.commit()}}}}
+
+/* ---- state ---- */
+let store,me=null,cfg=JSON.parse(JSON.stringify(DEF)),D={cust:[],ent:[],sal:[],users:[],part:[],pro:[]};
+let st={v:"dash",cid:null,from:"",to:"",q:"",edit:null,arm:"",showC:false,editC:null,mt:"partners",showP:false,editP:null,pe:null};
+const adm=()=>me&&me.role==="admin";
+const toast=t=>{const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3200)};
+const guard=p=>p.catch(e=>toast(e.message||"Something went wrong"));
+const inRange=e=>(!st.from||e.date>=st.from)&&(!st.to||e.date<=st.to);
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0);
+const delBtn=(k,id)=>adm()?'<button class="btn d s'+(st.arm===k+id?" sure":"")+'" data-a="del" data-k="'+k+'" data-id="'+id+'">'+(st.arm===k+id?"Sure?":"Delete")+"</button>":"";
+const kc=(l,v,c)=>'<div class="k '+(c||"")+'"><small>'+l+"</small><b>"+f(v)+"</b></div>";
+const filterBar=s=>'<div class="card"><div class="row"><label>From<input type="date" id="ff" value="'+st.from+'"></label><label>To<input type="date" id="ft" value="'+st.to+'"></label>'+(s===false?"":'<label>UID or name<input id="fq" placeholder="Search" value="'+esc(st.q)+'"></label>')+'<button class="btn g" data-a="clr">Clear</button></div></div>';
+const cm=cid=>{const q=st.q.trim().toLowerCase();if(!q)return true;const c=D.cust.find(x=>x.id===cid);return!!c&&(c.name+" "+c.uid).toLowerCase().includes(q)};
+const tableHTML=(m,actions)=>'<div class="card tw"><table><thead><tr>'+m.head.map((h,i)=>'<th class="'+m.al[i]+'">'+esc(h)+"</th>").join("")+(actions?"<th></th>":"")+"</tr></thead><tbody>"+
+ (m.body.map((r,ri)=>"<tr>"+r.map((c,i)=>'<td class="'+m.al[i]+'">'+cell(c)+"</td>").join("")+(actions?"<td>"+actions(ri)+"</td>":"")+"</tr>").join("")||'<tr><td class="l mut" colspan="'+(m.head.length+1)+'">No entries yet.</td></tr>')+
+ '</tbody><tfoot><tr>'+m.foot.map((c,i)=>'<td class="'+m.al[i]+'">'+cell(c)+"</td>").join("")+(actions?"<td></td>":"")+"</tr></tfoot></table></div>";
+
+/* ---- entry form (customer entries and salary pay) ---- */
+function entryForm(kind){const e=st.edit?(kind==="entries"?D.ent:D.sal).find(x=>x.id===st.edit):null,o=cfg.mOpts,m=e?e.r.m:o[0],known=o.indexOf(m)>-1;
+ return '<div class="card"><h3 style="margin-top:0">'+(e?"Edit entry":"New entry")+'</h3><div class="row"><label>Date<input type="date" id="fdte" value="'+(e?e.date:today())+'"></label>'+
+ '<label>Killing DP amount<input type="number" step="any" id="fa" value="'+(e?e.dp:"")+'"></label>'+
+ '<label>Merchant %<select id="fm">'+o.map(x=>'<option value="'+x+'"'+(known&&x===m?" selected":"")+">"+x+"%</option>").join("")+'<option value="c"'+(known?"":" selected")+'>Other…</option></select></label>'+
+ '<label id="fmcw"'+(known?" hidden":"")+'>Custom %<input type="number" step="any" id="fmc" value="'+(known?"":m)+'"></label>'+
+ '<label>FD Name<input id="fn" value="'+esc(e?e.fdName:"")+'"></label><label>NM Collect Name<input id="fnm" value="'+esc(e?e.nmName:"")+'"></label></div>'+
+ '<p class="note" id="pv"></p><div class="row" style="margin-top:10px"><button class="btn a" data-a="save" data-k="'+kind+'">Save</button>'+(e?'<button class="btn g" data-a="cancel">Cancel</button>':"")+"</div></div>"}
+function preview(){if(!$("#fa"))return;const e=st.edit?[...D.ent,...D.sal].find(x=>x.id===st.edit):null,m=$("#fm").value==="c"?n($("#fmc").value):n($("#fm").value);
+ $("#fmcw").hidden=$("#fm").value!=="c";const c=calc(n($("#fa").value),e?{...e.r,m}:rates(cfg,m));
+ $("#pv").textContent="Merchant fees "+f(c.mer)+" · Team amount "+f(c.team)+" · FD "+f(c.fd)+" · NM "+f(c.nm)}
+
+/* ---- pages: each returns [form html, data html] ---- */
+const P={
+ dash(){const rs=D.ent.filter(e=>inRange(e)&&cm(e.cid)),sl=D.sal.filter(inRange),blk=(t,l)=>{const m=matrix(rowsOf(l)),T=m.T;return"<h3>"+t+"</h3>"+'<div class="grid">'+kc("Killing DP",T.dp||0,"g")+kc("Merchant Fees",T.mer||0,"o")+kc("Platform Fees",T.plat||0,"o")+kc("Management",T.mgmt||0)+kc("Team",T.team||0)+kc("FD Amount",T.fd||0)+kc("NM Amount",T.nm||0)+"</div>"+
+   (m.names.length?'<div class="card tw"><table><thead><tr><th class="l">Staff</th><th>Net salary</th></tr></thead><tbody>'+m.names.map(x=>'<tr><td class="l">'+esc(x)+"</td><td>"+f(T["s"+x])+"</td></tr>").join("")+"</tbody></table></div>":"")};
+  return[filterBar(),"<h2>Dashboard</h2>"+kc("Customers",D.cust.length).replace('class="k "','class="k" style="max-width:200px;margin-bottom:6px"')+blk("Customer entries",rs)+blk("Salary Pay",sl)]},
+ cust(){const q=st.q.toLowerCase(),list=D.cust.filter(c=>!q||(c.name+" "+c.uid).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));let TD=0,TT=0;
+  const c=st.editC?D.cust.find(x=>x.id===st.editC):{name:"",uid:""};
+  const form='<div class="top"><h2 style="margin:0">Customers</h2><button class="btn a" data-a="addc">'+(st.showC?"Close":"+ Add customer")+"</button></div>"+
+   (st.showC?'<div class="card"><div class="row"><label>Customer name<input id="cn" value="'+esc(c.name)+'"></label><label>UID<input id="cu" value="'+esc(c.uid)+'"></label><button class="btn a" data-a="savec">Save</button><button class="btn g" data-a="cancelc">Cancel</button></div></div>':"")+filterBar();
+  const data='<div class="card tw"><table><thead><tr><th class="l">Customer</th><th class="l">UID</th><th>Entries</th><th>Killing DP</th><th>Team amount</th><th></th></tr></thead><tbody>'+
+   list.map(x=>{const rs=rowsOf(D.ent.filter(e=>e.cid===x.id&&inRange(e))),dp=rs.reduce((s,r)=>s+r.e.dp,0),tm=rs.reduce((s,r)=>s+r.c.team,0);TD+=dp;TT+=tm;
+    return'<tr><td class="l"><button class="link" data-a="open" data-id="'+x.id+'">'+esc(x.name)+'</button></td><td class="l">'+esc(x.uid)+"</td><td>"+rs.length+"</td><td>"+f(dp)+"</td><td>"+f(tm)+'</td><td><button class="btn g s" data-a="editc" data-id="'+x.id+'">Edit</button> '+delBtn("c",x.id)+"</td></tr>"}).join("")+
+   (list.length?"":'<tr><td class="l mut" colspan="6">No customers yet.</td></tr>')+"</tbody><tfoot><tr><td class=\"l\">Total</td><td></td><td></td><td>"+f(TD)+"</td><td>"+f(TT)+"</td><td></td></tr></tfoot></table></div>";
+  return[form,data]},
+ detail(){const c=D.cust.find(x=>x.id===st.cid);if(!c){st.v="cust";return P.cust()}
+  const l=D.ent.filter(e=>e.cid===c.id&&inRange(e)).sort(byDate),m=matrix(rowsOf(l));
+  return['<div class="top"><h2 style="margin:0">'+esc(c.name)+' <span class="mut" style="font-size:14px;font-weight:400">'+esc(c.uid)+'</span></h2><button class="btn g" data-a="back">Back to customers</button></div>'+entryForm("entries")+filterBar(false),
+   tableHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("entries",l[i].id))]},
+ sal(){const l=D.sal.filter(inRange).sort(byDate),m=matrix(rowsOf(l));
+  return['<h2>Salary Pay</h2>'+entryForm("salary")+filterBar(false),tableHTML(m,i=>'<button class="btn g s" data-a="edit" data-id="'+l[i].id+'">Edit</button> '+delBtn("salary",l[i].id))+
+   (m.names.length?'<div class="card tw"><table><thead><tr><th class="l">Staff</th><th>Percentage</th><th>Net salary</th></tr></thead><tbody>'+m.names.map(x=>{const s=cfg.staff.find(z=>z.n===x);return'<tr><td class="l">'+esc(x)+"</td><td>"+(s?s.p+"%":"")+"</td><td>"+f(m.T["s"+x])+"</td></tr>"}).join("")+"</tbody></table></div>":"")]},
+ mgmt(){const tab=st.mt,q=st.q.trim().toLowerCase();
+  const head='<div class="top"><h2 style="margin:0">Management</h2><button class="btn a" data-a="pe">Profit Entry</button></div><div class="tabs">'+[["partners","Partners"],["profits","Profit entries"],["total","Total"]].map(t=>'<button class="tab'+(tab===t[0]?" on":"")+'" data-a="mt" data-t="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>";
+  if(tab==="partners"){const p=st.editP?D.part.find(x=>x.id===st.editP):{name:"",position:"Partner",share:1,pf:false},tw=D.part.reduce((a,x)=>a+n(x.share),0);
+   return[head+'<div class="top"><span class="mut">Share: 1 = full share, 0.5 = half share</span><button class="btn a" data-a="addp">'+(st.showP?"Close":"+ Add partner")+"</button></div>"+
+    (st.showP?'<div class="card"><div class="row"><label>Name<input id="pn" value="'+esc(p.name)+'"></label><label>Position<input id="pp" value="'+esc(p.position)+'"></label><label>Share<input id="ps" type="number" step="any" value="'+p.share+'"></label><label class="chk"><input type="checkbox" id="pg"'+(p.pf?" checked":"")+'> Gets platform fees</label><button class="btn a" data-a="savep">Save</button><button class="btn g" data-a="cancelp">Cancel</button></div></div>':""),
+    '<div class="card tw"><table><thead><tr><th class="l">Name</th><th class="l">Position</th><th>Share</th><th class="l">Platform fees</th><th></th></tr></thead><tbody>'+
+    D.part.map(x=>'<tr><td class="l">'+esc(x.name)+'</td><td class="l">'+esc(x.position)+"</td><td>"+x.share+'</td><td class="l">'+(x.pf?"Yes":"No")+'</td><td><button class="btn g s" data-a="editp" data-id="'+x.id+'">Edit</button> '+delBtn("partners",x.id)+"</td></tr>").join("")+
+    (D.part.length?"":'<tr><td class="l mut" colspan="5">No partners yet. Add Roy, Aryan and Marco to start.</td></tr>')+'</tbody></table><p class="note">Total share units: '+tw+". A profit amount is divided by these shares. Changes apply to new profit entries only.</p></div>"]}
+  const list=D.pro.filter(x=>inRange(x)&&(!q||(x.name+" "+x.uid).toLowerCase().includes(q))).sort(byDate),pm=pmatrix(list);
+  if(tab==="profits")return[head+filterBar(),tableHTML(pm,i=>'<button class="btn g s" data-a="pe" data-id="'+list[i].id+'">Edit</button> '+delBtn("profits",list[i].id))];
+  const rows=pm.ids.map((id,i)=>{const x=D.part.find(z=>z.id===id);return[pm.names[i],x?x.position:"",pm.T[id+"s"]||0,pm.T[id+"p"]||0,pm.T[id+"t"]||0]}),S=[2,3,4].map(k=>rows.reduce((a,r)=>a+r[k],0));
+  return[head+filterBar(),'<div class="grid">'+kc("Management profit counted",pm.T.mp,"g")+"</div>"+'<div class="card tw"><table><thead><tr><th class="l">Name</th><th class="l">Position</th><th>Amount</th><th>Platform fees</th><th>Total</th></tr></thead><tbody>'+
+   rows.map(r=>'<tr><td class="l">'+esc(r[0])+'</td><td class="l">'+esc(r[1])+"</td><td>"+f(r[2])+"</td><td>"+f(r[3])+"</td><td><b>"+f(r[4])+"</b></td></tr>").join("")+(rows.length?"":'<tr><td class="l mut" colspan="5">No profit entries yet.</td></tr>')+
+   '</tbody><tfoot><tr><td class="l">Total</td><td></td><td>'+f(S[0])+"</td><td>"+f(S[1])+"</td><td>"+f(S[2])+"</td></tr></tfoot></table></div>"]},
+ backup(){return['<h2>Backup</h2><div class="card"><p>Download everything (customers, entries, salary pay and settings).</p><div class="row"><button class="btn" data-a="bjson">Download backup (JSON)</button><button class="btn" data-a="bcsv">Download CSV</button><button class="btn" data-a="bpdf">Download PDF</button></div></div>'+
+  (adm()?'<div class="card"><h3 style="margin-top:0">Restore</h3><p class="note">Choose a JSON backup file. This replaces all current customers, entries and salary pay.</p><div class="row"><label>Backup file<input type="file" id="rf" accept=".json,application/json"></label><button class="btn d" data-a="restore">Restore</button></div></div>':""),""]},
+ settings(){const s=cfg,tot=s.fd+s.nm+s.staff.reduce((a,x)=>a+n(x.p),0);
+  return['<h2>Settings</h2><div class="card"><div class="row"><label>Platform fees %<input type="number" step="any" id="sp" value="'+s.p+'"></label><label>Management % (of amount)<input type="number" step="any" id="smg" value="'+s.mg+'"></label><label>FD %<input type="number" step="any" id="sfd" value="'+s.fd+'"></label><label>NM %<input type="number" step="any" id="snm" value="'+s.nm+'"></label><label>Merchant % options<input id="smo" value="'+s.mOpts.join(", ")+'"></label></div>'+
+   '<h3>Staff and percentages</h3><div id="stf">'+s.staff.map(x=>'<div class="row" style="margin-bottom:8px"><label>Name<input class="sn" value="'+esc(x.n)+'"></label><label>%<input class="sq" type="number" step="any" value="'+x.p+'"></label><button class="btn d s" data-a="rmst">Remove</button></div>').join("")+'</div><button class="btn g" data-a="addst">+ Add staff</button>'+
+   '<p class="note">FD + NM + staff = '+f(tot)+'%'+(Math.abs(tot-100)>0.001?' (the team amount is not fully shared: this should be 100%)':' (the team amount is fully shared)')+'. New values apply to new entries only. Old entries keep the rates they were saved with.</p><div style="margin-top:12px"><button class="btn a" data-a="saves">Save settings</button></div></div>',""]},
+ users(){return['<h2>Users</h2><div class="card"><div class="row"><label>Name<input id="un"></label><label>Email<input id="ue" type="email"></label><label>Password<input id="up" type="password" autocomplete="new-password"></label><label>Role<select id="ur"><option value="manager">Manager</option><option value="admin">Admin</option></select></label><button class="btn a" data-a="addu">Add user</button></div></div>',
+  '<div class="card tw"><table><thead><tr><th class="l">Name</th><th class="l">Email</th><th class="l">Role</th><th class="l">Status</th><th></th></tr></thead><tbody>'+D.users.map(u=>'<tr><td class="l">'+esc(u.name)+'</td><td class="l">'+esc(u.email)+'</td><td class="l">'+u.role+'</td><td class="l">'+(u.active?"Active":"Disabled")+'</td><td>'+(u.id===me.uid?"":'<button class="btn g s" data-a="urole" data-id="'+u.id+'">Make '+(u.role==="admin"?"manager":"admin")+'</button> <button class="btn g s" data-a="uact" data-id="'+u.id+'">'+(u.active?"Disable":"Enable")+"</button>")+"</td></tr>").join("")+"</tbody></table></div>"]}};
+
+/* ---- management: partners and profit entries ---- */
+const pShare=pr=>{const tw=pr.dist.reduce((s,d)=>s+n(d.w),0)||1;return pr.dist.map(d=>({...d,share:pr.mp*n(d.w)/tw,tot:pr.mp*n(d.w)/tw+n(d.pf)}))};
+function pmatrix(list){const names=[],ids=[];list.forEach(p=>p.dist.forEach(d=>{if(ids.indexOf(d.id)<0){ids.push(d.id);names.push(d.n)}}));
+ const head=["Date","Customer","UID","Management Profit"];names.forEach(nm=>head.push(nm,nm+" Platform fees",nm+" Total"));
+ const T={mp:0},al=head.map((h,i)=>i<3?"l":"r");
+ const body=list.map(p=>{T.mp+=n(p.mp);const sh=pShare(p),row=[fd(p.date),p.name,p.uid,n(p.mp)];
+  ids.forEach(id=>{const d=sh.find(z=>z.id===id);if(d){T[id+"s"]=(T[id+"s"]||0)+d.share;T[id+"p"]=(T[id+"p"]||0)+n(d.pf);T[id+"t"]=(T[id+"t"]||0)+d.tot;row.push(d.share,n(d.pf),d.tot)}else row.push("","","")});return row});
+ const foot=["Total","","",T.mp];ids.forEach(id=>foot.push(T[id+"s"]||0,T[id+"p"]||0,T[id+"t"]||0));
+ return{head,body,foot,al,T,ids,names}}
+const avail=(cid,ex)=>{const tot=D.ent.filter(e=>e.cid===cid).reduce((s,e)=>s+calc(e.dp,e.r).mgmt,0),used=D.pro.filter(p=>p.cid===cid&&p.id!==ex).reduce((s,p)=>s+n(p.mp),0);return{tot,used,left:tot-used}};
+const closeModal=()=>{const o=$("#ov");if(o)o.remove();st.pe=null};
+function peUpdate(src){const pe=st.pe;if(!pe||!$("#pc"))return;const cid=$("#pc").value,c=D.cust.find(x=>x.id===cid);$("#pu").value=c?c.uid:"";
+ if(c){const a=avail(cid,pe.id);if(src==="pc")$("#pm").value=a.left>0?+a.left.toFixed(2):"";$("#ph").textContent="Management profit from "+c.name+": "+f(a.tot)+" · already shared: "+f(a.used)+" · left: "+f(a.left)+(n($("#pm").value)>a.left+0.005?" · Warning: this is more than the profit left":"")}
+ else $("#ph").textContent="Choose a customer to count the management profit.";
+ const mp=n($("#pm").value),tw=pe.dist.reduce((s,d)=>s+n(d.w),0)||1,T=[0,0,0];
+ let h='<thead><tr><th class="l">Partner</th><th>Amount</th><th>Platform fees</th><th>Total</th></tr></thead><tbody>';
+ pe.dist.forEach(d=>{const el=$("#pf_"+d.id),pf=el?n(el.value):0,sh=mp*n(d.w)/tw;T[0]+=sh;T[1]+=pf;T[2]+=sh+pf;h+='<tr><td class="l">'+esc(d.n)+"</td><td>"+f(sh)+"</td><td>"+f(pf)+"</td><td>"+f(sh+pf)+"</td></tr>"});
+ $("#pt").innerHTML=h+'</tbody><tfoot><tr><td class="l">Total</td><td>'+f(T[0])+"</td><td>"+f(T[1])+"</td><td>"+f(T[2])+"</td></tr></tfoot>"}
+function openProfit(id){const pr=id?D.pro.find(x=>x.id===id):null;if(!pr&&!D.part.length)return toast("Add partners first (Management > Partners)");
+ st.pe={id:id||null,dist:pr?pr.dist.map(d=>({...d})):D.part.map(p=>({id:p.id,n:p.name,w:n(p.share),pfOk:!!p.pf,pf:0}))};
+ const opts=D.cust.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'"'+(pr&&pr.cid===c.id?" selected":"")+">"+esc(c.name)+" — "+esc(c.uid)+"</option>").join("");
+ const o=document.createElement("div");o.className="ov";o.id="ov";
+ o.innerHTML='<div class="mdl" role="dialog" aria-label="Profit entry"><h3 style="margin-top:0">'+(pr?"Edit profit entry":"Profit entry")+'</h3><div class="row"><label>Date<input type="date" id="pd" value="'+(pr?pr.date:today())+'"></label><label>Customer<select id="pc"><option value="">Select customer</option>'+opts+'</select></label><label>UID<input id="pu" readonly></label></div>'+
+ '<div class="row" style="margin-top:10px"><label>Management profit<input type="number" step="any" id="pm" value="'+(pr?pr.mp:"")+'"></label></div><p class="note" id="ph"></p>'+
+ (st.pe.dist.some(d=>d.pfOk)?'<h3>Platform fees</h3><div class="row">'+st.pe.dist.filter(d=>d.pfOk).map(d=>"<label>"+esc(d.n)+'<input type="number" step="any" id="pf_'+d.id+'" value="'+(d.pf||"")+'"></label>').join("")+"</div>":"")+
+ '<h3>Distribution</h3><div class="tw"><table id="pt"></table></div><div class="row" style="margin-top:14px"><button class="btn a" data-a="pesave">Save</button><button class="btn g" data-a="pecancel">Cancel</button></div></div>';
+ document.body.append(o);peUpdate(pr?"init":"pc")}
+
+/* ---- rendering ---- */
+const NAV=[["dash","Dashboard"],["cust","Customers"],["sal","Salary Pay"],["backup","Backup"]];
+function page(){return P[st.v==="cust"&&st.cid?"detail":st.v]()}
+function draw(){const app=$("#app");if(!me)return;
+ const items=NAV.concat(adm()?[["mgmt","Management"],["settings","Settings"],["users","Users"]]:[]),[fm,dt]=page();
+ app.innerHTML='<div class="app"><nav><h1>DP Manager</h1><small>'+esc(me.name)+" · "+me.role+(store.demo?" · demo":"")+"</small>"+items.map(m=>'<a data-v="'+m[0]+'" class="'+(st.v===m[0]?"on":"")+'">'+m[1]+"</a>").join("")+'<span class="sp"></span><a data-v="out">Sign out</a></nav><main><div id="pgf">'+fm+'</div><div id="dt">'+dt+"</div></main></div>";preview()}
+function drawData(){if(!me||!$("#dt"))return;const[,dt]=page();$("#dt").innerHTML=dt}
+function loginView(setup,msg){$("#app").innerHTML='<div class="login"><form class="card"><h2>'+(setup?"First-time setup":"DP Manager")+'</h2>'+(setup?'<input id="ln" placeholder="Your name">':"")+'<input id="le" type="email" placeholder="Email" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><button class="btn a" style="width:100%" type="submit">'+(setup?"Create admin account":"Sign in")+'</button><p class="note" id="lm">'+esc(msg||"")+'</p><p class="note"><a href="#" id="lt">'+(setup?"Back to sign in":"First time? Create the admin account")+"</a></p></form></div>";
+ $("#lt").onclick=e=>{e.preventDefault();loginView(!setup)};
+ $(".login form").onsubmit=async e=>{e.preventDefault();try{if(setup)await store.setup($("#ln").value.trim()||"Admin",$("#le").value.trim(),$("#lp").value);else await store.signIn($("#le").value.trim(),$("#lp").value)}catch(x){$("#lm").textContent=x.message}}}
+
+/* ---- actions ---- */
+const home=()=>{st.cid=null;st.edit=null;st.showC=false;st.editC=null;st.arm="";st.q=""};
+function readEntry(){const dp=n($("#fa").value);if(!(dp>0)){toast("Enter the Killing DP amount");return null}
+ const m=$("#fm").value==="c"?n($("#fmc").value):n($("#fm").value);if(!(m>=0)||$("#fm").value==="c"&&$("#fmc").value===""){toast("Enter the merchant percentage");return null}return{dp,m,date:$("#fdte").value||today(),fdName:$("#fn").value.trim(),nmName:$("#fnm").value.trim()}}
+function csvOf(rows){return"\ufeff"+rows.map(r=>r.map(c=>'"'+String(typeof c==="number"?+c.toFixed(4):c).replace(/"/g,'""')+'"').join(",")).join("\r\n")}
+function allRows(){const w=id=>{const c=D.cust.find(x=>x.id===id);return c?c.name+" ("+c.uid+")":"(deleted customer)"};
+ return{ent:rowsOf([...D.ent].sort(byDate)).map(x=>({...x,who:w(x.e.cid)})),sal:rowsOf([...D.sal].sort(byDate)).map(x=>({...x,who:"Salary Pay"}))}}
+document.addEventListener("click",e=>{if(e.target.id==="ov")return closeModal();const nv=e.target.closest("nav a");if(nv){const v=nv.dataset.v;if(v==="out")return store.signOut();st.v=v;home();return draw()}
+ const b=e.target.closest("[data-a]");if(!b||!me)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(a!=="del")st.arm="";
+ if(a==="clr"){st.from=st.to=st.q="";return draw()}
+ if(a==="open"){st.cid=id;st.edit=null;return draw()}if(a==="back"){home();return draw()}
+ if(a==="addc"){st.showC=!st.showC;st.editC=null;return draw()}if(a==="editc"){st.showC=true;st.editC=id;return draw()}if(a==="cancelc"){st.showC=false;st.editC=null;return draw()}
+ if(a==="savec"){const name=$("#cn").value.trim(),uid=$("#cu").value.trim();if(!name||!uid)return toast("Enter the customer name and UID");
+  if(D.cust.some(c=>c.uid.toLowerCase()===uid.toLowerCase()&&c.id!==st.editC))return toast("This UID is already used by another customer");
+  guard(st.editC?store.upd("customers",st.editC,{name,uid}):store.add("customers",{name,uid,by:me.name}));st.showC=false;st.editC=null;return draw()}
+ if(a==="edit"){st.edit=id;draw();return window.scrollTo(0,0)}if(a==="cancel"){st.edit=null;return draw()}
+ if(a==="save"){const v=readEntry();if(!v)return;const old=st.edit?(k==="entries"?D.ent:D.sal).find(x=>x.id===st.edit):null;
+  const d={date:v.date,dp:v.dp,r:old?{...old.r,m:v.m}:rates(cfg,v.m),fdName:v.fdName,nmName:v.nmName,by:me.name};if(k==="entries")d.cid=st.cid;
+  guard(old?store.upd(k,old.id,d):store.add(k,d));st.edit=null;draw();return toast("Saved")}
+ if(a==="del"){if(st.arm!==k+id){st.arm=k+id;return drawData()}st.arm="";
+  if(k==="c"){D.ent.filter(x=>x.cid===id).forEach(x=>guard(store.del("entries",x.id)));D.pro.filter(x=>x.cid===id).forEach(x=>guard(store.del("profits",x.id)));guard(store.del("customers",id))}else guard(store.del(k,id));return}
+ if(a==="mt"){st.mt=b.dataset.t;st.showP=false;st.editP=null;return draw()}
+ if(a==="pe")return openProfit(id||null);if(a==="pecancel")return closeModal();
+ if(a==="addp"){st.showP=!st.showP;st.editP=null;return draw()}if(a==="editp"){st.showP=true;st.editP=id;return draw()}if(a==="cancelp"){st.showP=false;st.editP=null;return draw()}
+ if(a==="savep"){const d={name:$("#pn").value.trim(),position:$("#pp").value.trim(),share:n($("#ps").value),pf:$("#pg").checked};if(!d.name)return toast("Enter the partner name");if(!(d.share>0))return toast("Enter a share greater than 0");
+  guard(st.editP?store.upd("partners",st.editP,d):store.add("partners",d));st.showP=false;st.editP=null;return draw()}
+ if(a==="pesave"){const pe=st.pe,cid=$("#pc").value,c=D.cust.find(x=>x.id===cid),mp=n($("#pm").value);if(!c)return toast("Select a customer");if(!(mp>0))return toast("Enter the management profit");
+  const dist=pe.dist.map(d=>({id:d.id,n:d.n,w:d.w,pfOk:d.pfOk,pf:d.pfOk?n(($("#pf_"+d.id)||{}).value):0})),d={date:$("#pd").value||today(),cid,name:c.name,uid:c.uid,mp,dist,by:me.name};
+  guard(pe.id?store.upd("profits",pe.id,d):store.add("profits",d));closeModal();return toast("Saved")}
+ if(a==="bjson")return guard(store.all(adm()).then(o=>dl("dp-backup-"+today()+".json",new Blob([JSON.stringify({v:1,at:Date.now(),...o},null,1)],{type:"application/json"}))));
+ if(a==="bcsv"){const r=allRows(),m=matrix(r.ent.concat(r.sal),true);let rows=[m.head].concat(m.body,[m.foot]);if(adm()&&D.pro.length){const pm=pmatrix([...D.pro].sort(byDate));rows=rows.concat([[],["Management profit entries"],pm.head],pm.body,[pm.foot])}return dl("dp-backup-"+today()+".csv",new Blob([csvOf(rows)],{type:"text/csv"}))}
+ if(a==="bpdf"){const r=allRows(),blocks=[],mk=(t,rows,who)=>{const m=matrix(rows,who);blocks.push({title:t,head:m.head,body:m.body,foot:m.foot,al:m.al})};
+  D.cust.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(c=>{const rs=r.ent.filter(x=>x.e.cid===c.id);if(rs.length)mk("Customer: "+c.name+"  UID: "+c.uid,rs,false)});
+  if(r.sal.length)mk("Salary Pay",r.sal,false);if(adm()&&D.pro.length){const pm=pmatrix([...D.pro].sort(byDate));blocks.push({title:"Management profit entries",head:pm.head,body:pm.body,foot:pm.foot,al:pm.al})}if(!blocks.length)return toast("Nothing to export yet");return dl("dp-report-"+today()+".pdf",makePDF(blocks))}
+ if(a==="restore"){const file=$("#rf").files[0];if(!file)return toast("Choose a backup file first");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sure? This replaces all data";return}
+  file.text().then(t=>{const o=JSON.parse(t);if(!o||!o.customers||!o.entries)throw new Error("This is not a valid backup file");return store.restore(o)}).then(()=>toast("Restore finished")).catch(x=>toast(x.message));b.dataset.sure="";b.textContent="Restore";return}
+ if(a==="addst"){const d=document.createElement("div");d.className="row";d.style.marginBottom="8px";d.innerHTML='<label>Name<input class="sn"></label><label>%<input class="sq" type="number" step="any"></label><button class="btn d s" data-a="rmst">Remove</button>';$("#stf").append(d);return}
+ if(a==="rmst")return b.parentElement.remove();
+ if(a==="saves"){const staff=[...document.querySelectorAll("#stf .row")].map(r=>({n:r.querySelector(".sn").value.trim(),p:n(r.querySelector(".sq").value)})).filter(x=>x.n);
+  const mo=$("#smo").value.split(/[ ,]+/).map(parseFloat).filter(x=>x>=0);if(!mo.length)return toast("Add at least one merchant percentage");
+  guard(store.saveSettings({p:n($("#sp").value),mg:n($("#smg").value),fd:n($("#sfd").value),nm:n($("#snm").value),mOpts:mo,staff}).then(()=>toast("Settings saved")));return}
+ if(a==="addu"){const u={name:$("#un").value.trim(),email:$("#ue").value.trim(),pw:$("#up").value,role:$("#ur").value};if(!u.name||!u.email||u.pw.length<6)return toast("Enter name, email and a password of 6+ characters");
+  guard(store.addUser(u).then(()=>{toast("User added");$("#un").value=$("#ue").value=$("#up").value=""}));return}
+ if(a==="urole"){const u=D.users.find(x=>x.id===id);return guard(store.setUser(id,{role:u.role==="admin"?"manager":"admin"}))}
+ if(a==="uact"){const u=D.users.find(x=>x.id===id);return guard(store.setUser(id,{active:!u.active}))}});
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="pc"||t.id==="pm"||(t.id||"").indexOf("pf_")===0)return peUpdate(t.id);if(t.id==="ff"||t.id==="ft"){st.from=$("#ff").value;st.to=$("#ft").value;return drawData()}
+ if(t.id==="fq"){st.q=t.value;return drawData()}if(["fa","fm","fmc"].indexOf(t.id)>-1)preview()});
+
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+
+/* ---- start ---- */
+function watchAll(){store.watch("customers",l=>{D.cust=l;drawData()});store.watch("entries",l=>{D.ent=l;drawData()});store.watch("salary",l=>{D.sal=l;drawData()});
+ store.watch("settings",s=>{if(s)cfg={...JSON.parse(JSON.stringify(DEF)),...s};if(["settings"].indexOf(st.v)<0)preview()});
+ if(adm()){store.watch("users",l=>{D.users=l;if(st.v==="users")drawData()});store.watch("partners",l=>{D.part=l;if(st.v==="mgmt")drawData()});store.watch("profits",l=>{D.pro=l;if(st.v==="mgmt")drawData()})}}
+async function start(){
+ try{if(Q.has("demo"))store=memStore(Q.get("demo"));else{const c=(await import("./firebase-config.js")).default;
+  if(!c||!c.apiKey||/PASTE/.test(c.apiKey)){$("#app").innerHTML='<div class="login"><div class="card"><h2>Almost ready</h2><p>Open <b>firebase-config.js</b> and paste your Firebase web app settings, then upload it again.</p><p><a href="?demo">Open the demo with sample data</a></p></div></div>';return}store=await fbStore(c)}}
+ catch(e){$("#app").innerHTML='<div class="login"><div class="card"><h2>Could not start</h2><p>'+esc(e.message)+"</p></div></div>";return}
+ let started=false;store.onUser(u=>{if(!u){me=null;started=false;return loginView(false)}
+  if(u.none){me=null;store.signOut();return loginView(false,"This account has no access yet. Ask your admin.")}
+  if(u.active===false){me=null;store.signOut();return loginView(false,"This account is disabled.")}
+  me=u;if(!started){started=true;watchAll()}draw()})}
+start();
+</script></body></html>
